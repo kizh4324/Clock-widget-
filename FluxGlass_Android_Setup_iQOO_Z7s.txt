@@ -1,0 +1,111 @@
+================================================================
+FLUX GLASS LOCK SCREEN — ANDROID STUDIO SETUP KIT (iQOO Z7s 5G)
+================================================================
+
+1. CREATE PROJECT IN ANDROID STUDIO
+   - New Project -> Empty Views Activity (Kotlin, Min SDK 26+)
+   - Create folder: app/src/main/assets/
+   - Copy your downloaded 'lockscreen.html' into app/src/main/assets/lockscreen.html
+
+2. AndroidManifest.xml (add inside <manifest> and <activity>)
+----------------------------------------------------------------
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+<uses-permission android:name="android.permission.WAKE_LOCK" />
+
+<activity
+    android:name=".MainActivity"
+    android:exported="true"
+    android:showWhenLocked="true"
+    android:turnScreenOn="true"
+    android:theme="@style/Theme.AppCompat.NoActionBar">
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+    </intent-filter>
+</activity>
+
+3. MainActivity.kt (WebView + Live Android UsageStatsManager Bridge)
+----------------------------------------------------------------
+package com.fluxglass.lockscreen
+
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.appcompat.app.AppCompatActivity
+import java.util.Calendar
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var webView: WebView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        )
+
+        webView = WebView(this)
+        setContentView(webView)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.setBackgroundColor(0xFF050403.toInt())
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pushLiveScreenTime()
+            }
+        }
+        webView.loadUrl("file:///android_asset/lockscreen.html")
+    }
+
+    private fun pushLiveScreenTime() {
+        val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+        }
+        val stats = usm.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            cal.timeInMillis,
+            System.currentTimeMillis()
+        ) ?: return
+
+        val sorted = stats
+            .filter { it.totalTimeInForeground > 60_000 }
+            .sortedByDescending { it.totalTimeInForeground }
+
+        val totalMins = (sorted.sumOf { it.totalTimeInForeground } / 60_000).toInt()
+        val top3 = sorted.take(3).joinToString(",") {
+            val shortName = it.packageName.substringAfterLast('.').uppercase().take(8)
+            val mins = (it.totalTimeInForeground / 60_000).toInt()
+            """{"name":"$shortName","mins":$mins}"""
+        }
+        webView.evaluateJavascript("window.updateAndroidScreenTime($totalMins, [$top3]);", null)
+    }
+}
+
+4. iQOO Z7s 5G (FUNTOUCH OS) PERMISSIONS AFTER INSTALLING APK
+----------------------------------------------------------------
+- Settings -> Apps -> Special app access -> Usage access -> Allow Flux Glass
+- Settings -> Apps -> Special app access -> Display over other apps -> Allow
+- Settings -> Apps -> Flux Glass -> Battery -> Unrestricted
+- Settings -> Apps -> Flux Glass -> Autostart -> ON
