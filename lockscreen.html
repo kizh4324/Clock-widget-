@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Flux Glass Lock Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --obsidian: #050403;
+      --ink: #f6f4f0;
+      --ink-dim: rgba(246, 244, 240, 0.54);
+      --cyan-core: #44f2ff;
+      --magenta-core: #ff3df0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #050403;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .lock-screen {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      min-height: 100vh;
+      background: #050403;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(36px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+    }
+
+    .lock-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.065;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.5px, transparent 0.5px);
+      background-size: 2.5px 2.5px;
+      z-index: 1;
+    }
+
+    /* Widgets Stack */
+    .vessels-stack {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      margin: auto 0;
+      width: 100%;
+    }
+
+    /* Smoked-Quartz Optical Vessel */
+    .vessel {
+      position: relative;
+      background: #070709;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .vessel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      border-radius: inherit;
+      background:
+        radial-gradient(120% 42% at 50% -6%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 26%, transparent 82%, rgba(255, 255, 255, 0.07) 100%);
+    }
+
+    .vessel-shader,
+    .vessel-gauge {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .vessel-shader { z-index: 1; }
+    .vessel-gauge { z-index: 2; }
+
+    /* Vessel 1: Clock Squircle — Original Aesthetic, Unclipped & Uncrowded */
+    .clock-vessel {
+      width: min(268px, 75vw);
+      height: min(268px, 75vw);
+      border-radius: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 26px 18px 34px;
+      box-shadow:
+        0 24px 52px rgba(0, 0, 0, 0.78),
+        0 18px 42px -12px rgba(40, 195, 255, 0.34),
+        inset 0 1.2px 0 rgba(255, 255, 255, 0.28),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .clock-date {
+      position: relative;
+      z-index: 5;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      color: rgba(246, 244, 240, 0.92);
+      text-transform: uppercase;
+    }
+
+    .clock-digits-wrap {
+      position: relative;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0px;
+      margin-bottom: 8px;
+    }
+
+    .clock-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 0px;
+    }
+
+    .clock-pair + .clock-pair {
+      margin-left: 6px;
+    }
+
+    /* Clean padded optical slot — zero edge clipping or box tint */
+    .digit-slot {
+      position: relative;
+      display: inline-block;
+      width: 0.67em;
+      height: 1.14em;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 800;
+      font-size: clamp(62px, 17.5vw, 74px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.14;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .digit-glyph {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      background: linear-gradient(180deg, #ffffff 34%, rgba(226, 248, 255, 0.94) 64%, rgba(105, 224, 255, 0.56) 92%, rgba(28, 128, 255, 0.22) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      will-change: transform, opacity;
+    }
+
+    .digit-glyph.enter {
+      animation: opticalRollIn 0.54s cubic-bezier(0.22, 1.16, 0.36, 1) forwards;
+    }
+
+    .digit-glyph.exit {
+      animation: opticalRollOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes opticalRollIn {
+      0% {
+        transform: translateY(82%) scale(0.86);
+        opacity: 0;
+      }
+      60% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0%) scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes opticalRollOut {
+      0% {
+        transform: translateY(0%) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-82%) scale(0.84);
+        opacity: 0;
+      }
+    }
+
+    /* Vessel 2: App Screen Time Capsule */
+    .screentime-vessel {
+      width: min(306px, 84vw);
+      height: 156px;
+      border-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px 15px;
+      box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.78),
+        0 16px 40px -12px rgba(235, 52, 220, 0.34),
+        inset 0 1.2px 0 rgba(255, 255, 255, 0.26),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .st-header {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: rgba(246, 244, 240, 0.82);
+    }
+
+    .st-main {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .st-total {
+      font-weight: 800;
+      font-size: 46px;
+      line-height: 1.04;
+      padding: 0 4px;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 36%, rgba(255, 228, 252, 0.94) 68%, rgba(255, 118, 242, 0.56) 96%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    .st-apps {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: rgba(255, 245, 255, 0.92);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* Optical Micro-Aperture Fingerprint Zone */
+    .unlock-zone {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0 0;
+    }
+
+    .fp-btn {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      touch-action: none;
+    }
+
+    .fp-canvas {
+      width: 92px;
+      height: 92px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .unlock-toast {
+      position: absolute;
+      bottom: 128px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(246, 244, 240, 0.92);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 8;
+      white-space: nowrap;
+    }
+
+    .unlock-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="vessels-stack">
+      <!-- Vessel 1: Clock Squircle -->
+      <div class="vessel clock-vessel" id="clockVessel">
+        <canvas class="vessel-shader" id="clockShaderCanvas" width="496" height="496"></canvas>
+        <canvas class="vessel-gauge" id="clockGaugeCanvas" width="496" height="496"></canvas>
+        <div class="clock-date" id="clockDate">--- --</div>
+
+        <div class="clock-digits-wrap" aria-live="off">
+          <div class="clock-pair">
+            <span class="digit-slot" id="slot0"><span class="digit-glyph">0</span></span>
+            <span class="digit-slot" id="slot1"><span class="digit-glyph">0</span></span>
+          </div>
+          <div class="clock-pair">
+            <span class="digit-slot" id="slot2"><span class="digit-glyph">0</span></span>
+            <span class="digit-slot" id="slot3"><span class="digit-glyph">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vessel 2: App Screen Time Capsule -->
+      <div class="vessel screentime-vessel" id="stVessel">
+        <canvas class="vessel-shader" id="stShaderCanvas" width="576" height="304"></canvas>
+        <canvas class="vessel-gauge" id="stGaugeCanvas" width="576" height="304"></canvas>
+        <div class="st-header">
+          <span>SCREEN TIME</span>
+        </div>
+        <div class="st-main">
+          <div class="st-total" id="stTotal">0m</div>
+          <div class="st-apps" id="stApps">ALLOW USAGE ACCESS IN SETTINGS</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="unlock-toast" id="unlockToast">OPTICAL LOCK VERIFIED</div>
+
+    <footer class="unlock-zone">
+      <button class="fp-btn" id="fpBtn" type="button" aria-label="Hold to unlock with optical fingerprint">
+        <canvas class="fp-canvas" id="fpCanvas" width="184" height="184"></canvas>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      use24h: false,
+      shaderSpeed: 1.0,
+      glowIntensity: 1.0,
+      screenTimeMins: 0,
+      dailyBudgetMins: 360,
+      apps: [],
+      lastDigits: ['', '', '', '']
+    };
+
+    const els = {
+      lockScreen: document.getElementById('lockScreen'),
+      clockDate: document.getElementById('clockDate'),
+      slots: [
+        document.getElementById('slot0'),
+        document.getElementById('slot1'),
+        document.getElementById('slot2'),
+        document.getElementById('slot3')
+      ],
+      clockShaderCanvas: document.getElementById('clockShaderCanvas'),
+      clockGaugeCanvas: document.getElementById('clockGaugeCanvas'),
+      stShaderCanvas: document.getElementById('stShaderCanvas'),
+      stGaugeCanvas: document.getElementById('stGaugeCanvas'),
+      stTotal: document.getElementById('stTotal'),
+      stApps: document.getElementById('stApps'),
+      fpBtn: document.getElementById('fpBtn'),
+      fpCanvas: document.getElementById('fpCanvas'),
+      unlockToast: document.getElementById('unlockToast')
+    };
+
+    function rollSlot(slotEl, newChar, delayMs) {
+      const doRoll = () => {
+        const current = slotEl.querySelector('.digit-glyph:not(.exit)');
+        if (current) {
+          current.classList.remove('enter');
+          current.classList.add('exit');
+          setTimeout(() => current.remove(), 450);
+        }
+        const next = document.createElement('span');
+        next.className = 'digit-glyph enter';
+        next.textContent = newChar;
+        slotEl.appendChild(next);
+      };
+      if (delayMs > 0) setTimeout(doRoll, delayMs);
+      else doRoll();
+    }
+
+    function createHorizonShader(canvas, palette) {
+      let gl = null;
+      try {
+        gl = canvas.getContext('webgl', { alpha: true, antialias: true });
+      } catch (e) { gl = null; }
+
+      if (!gl) {
+        const ctx = canvas.getContext('2d');
+        return {
+          render(time, intensity, heatLevel) {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const waveX = Math.sin(time * 0.7) * w * 0.14;
+            const waveY = Math.cos(time * 0.5) * h * 0.04;
+            const grad = ctx.createRadialGradient(
+              w * 0.5 + waveX, h * (1.06 - heatLevel * 0.08) + waveY, w * 0.05,
+              w * 0.5, h * 0.98, w * (0.72 * intensity)
+            );
+            grad.addColorStop(0, palette.cssCore);
+            grad.addColorStop(0.36, palette.cssMid);
+            grad.addColorStop(0.72, palette.cssDeep);
+            grad.addColorStop(1, 'rgba(7, 7, 9, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+          }
+        };
+      }
+
+      const vsSrc = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const fsSrc = `
+        precision mediump float;
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uIntensity;
+        uniform float uHeat;
+        uniform vec3 uCore;
+        uniform vec3 uMid;
+        uniform vec3 uDeep;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = p * 2.02 + vec2(1.7, 9.2);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          float flow = fbm(vec2(uv.x * 2.6 + uTime * 0.24, uv.y * 2.2 - uTime * 0.34));
+          float flow2 = fbm(vec2(uv.x * 4.2 - uTime * 0.18 + flow * 0.9, uv.y * 3.0 - uTime * 0.22));
+          float edgeCurve = pow(abs(uv.x - 0.5) * 2.0, 2.2) * 0.14;
+          float waveLift = (flow * 0.15 + flow2 * 0.09) + uHeat * 0.08;
+          float dist = uv.y + edgeCurve - waveLift;
+
+          float coreBand = smoothstep(0.24, -0.02, dist);
+          float midBand = smoothstep(0.46, 0.03, dist);
+          float deepBand = smoothstep(0.72, 0.12, dist);
+          float bottomLip = smoothstep(0.08, 0.0, uv.y) * (0.72 + 0.28 * sin(uv.x * 6.2831 + uTime * 1.1));
+
+          vec3 col = vec3(0.027, 0.027, 0.035);
+          col = mix(col, uDeep, deepBand * 0.92);
+          col = mix(col, uMid, midBand * 0.88);
+          col = mix(col, uCore, clamp(coreBand * 0.86 + bottomLip * 0.45, 0.0, 1.0));
+
+          float grain = (hash(uv * 320.0 + fract(uTime)) - 0.5) * 0.03;
+          col = col * uIntensity + grain;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uIntensity = gl.getUniformLocation(prog, 'uIntensity');
+      const uHeat = gl.getUniformLocation(prog, 'uHeat');
+      const uCore = gl.getUniformLocation(prog, 'uCore');
+      const uMid = gl.getUniformLocation(prog, 'uMid');
+      const uDeep = gl.getUniformLocation(prog, 'uDeep');
+
+      return {
+        render(time, intensity, heatLevel) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.useProgram(prog);
+          gl.uniform1f(uTime, time);
+          gl.uniform1f(uIntensity, intensity);
+          gl.uniform1f(uHeat, heatLevel);
+          gl.uniform3fv(uCore, palette.core);
+          gl.uniform3fv(uMid, palette.mid);
+          gl.uniform3fv(uDeep, palette.deep);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+      };
+    }
+
+    const clockShader = createHorizonShader(els.clockShaderCanvas, {
+      core: [0.27, 0.95, 1.0],
+      mid: [0.08, 0.45, 1.0],
+      deep: [0.04, 0.11, 0.36],
+      cssCore: 'rgba(68, 242, 255, 0.95)',
+      cssMid: 'rgba(21, 116, 255, 0.72)',
+      cssDeep: 'rgba(10, 26, 94, 0.4)'
+    });
+
+    const stShader = createHorizonShader(els.stShaderCanvas, {
+      core: [1.0, 0.24, 0.94],
+      mid: [0.63, 0.08, 0.85],
+      deep: [0.19, 0.03, 0.31],
+      cssCore: 'rgba(255, 61, 240, 0.95)',
+      cssMid: 'rgba(160, 21, 216, 0.72)',
+      cssDeep: 'rgba(43, 8, 72, 0.42)'
+    });
+
+    const clockGaugeCtx = els.clockGaugeCanvas.getContext('2d');
+    const stGaugeCtx = els.stGaugeCanvas.getContext('2d');
+
+    function drawClockGauge(now) {
+      const ctx = clockGaugeCtx;
+      const w = els.clockGaugeCanvas.width;
+      const h = els.clockGaugeCanvas.height;
+      const cx = w / 2;
+      const cy = h * 0.65;
+      const r = w * 0.415;
+      ctx.clearRect(0, 0, w, h);
+
+      const startAng = Math.PI * 0.92;
+      const endAng = Math.PI * 2.08;
+      const tickCount = 60;
+
+      for (let i = 0; i <= tickCount; i++) {
+        const frac = i / tickCount;
+        const ang = startAng + frac * (endAng - startAng);
+        const isMajor = i % 5 === 0;
+        const inner = r - (isMajor ? 18 : 13);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner);
+        ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+        ctx.strokeStyle = isMajor ? 'rgba(246, 244, 240, 0.46)' : 'rgba(246, 244, 240, 0.24)';
+        ctx.lineWidth = isMajor ? 2 : 1.3;
+        ctx.stroke();
+      }
+
+      const secFrac = (now.getSeconds() + now.getMilliseconds() / 1000) / 60;
+      const needleAng = startAng + secFrac * (endAng - startAng);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(needleAng) * (r * 0.42), cy + Math.sin(needleAng) * (r * 0.42));
+      ctx.lineTo(cx + Math.cos(needleAng) * (r + 5), cy + Math.sin(needleAng) * (r + 5));
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(130, 235, 255, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawScreenTimeGauge(ratio) {
+      const ctx = stGaugeCtx;
+      const w = els.stGaugeCanvas.width;
+      const h = els.stGaugeCanvas.height;
+      const cx = w / 2;
+      const cy = h * 1.06;
+      const rx = w * 0.44;
+      const ry = h * 0.78;
+      ctx.clearRect(0, 0, w, h);
+
+      const startAng = Math.PI * 1.06;
+      const endAng = Math.PI * 1.94;
+      const tickCount = 64;
+
+      for (let i = 0; i <= tickCount; i++) {
+        const frac = i / tickCount;
+        const ang = startAng + frac * (endAng - startAng);
+        const isMajor = i % 8 === 0;
+        const innerScale = isMajor ? 0.91 : 0.935;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * rx * innerScale, cy + Math.sin(ang) * ry * innerScale);
+        ctx.lineTo(cx + Math.cos(ang) * rx, cy + Math.sin(ang) * ry);
+        ctx.strokeStyle = frac <= ratio ? 'rgba(255, 196, 250, 0.56)' : 'rgba(246, 244, 240, 0.22)';
+        ctx.lineWidth = isMajor ? 2 : 1.3;
+        ctx.stroke();
+      }
+
+      const clamped = Math.min(0.98, Math.max(0.04, ratio));
+      const needleAng = startAng + clamped * (endAng - startAng);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(needleAng) * rx * 0.56, cy + Math.sin(needleAng) * ry * 0.56);
+      ctx.lineTo(cx + Math.cos(needleAng) * rx * 1.03, cy + Math.sin(needleAng) * ry * 1.03);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(255, 92, 244, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    /* Optical Micro-Aperture & Ridge-Lock Fingerprint Instrument */
+    const fpCtx = els.fpCanvas.getContext('2d');
+    const fpState = {
+      pressing: false,
+      progress: 0,
+      unlockWave: 0,
+      unlocked: false,
+      apertureShift: 0,
+      flash: 0
+    };
+
+    const ridges = [
+      { rx: 6,  ry: 8,  segs: [[0.2, 2.5], [3.1, 5.4]], rot: -0.12 },
+      { rx: 12, ry: 15, segs: [[0.5, 2.2], [2.7, 4.4], [4.9, 6.0]], rot: 0.08 },
+      { rx: 18, ry: 22, segs: [[0.1, 1.7], [2.2, 3.8], [4.3, 5.8]], rot: -0.06 },
+      { rx: 24, ry: 29, segs: [[0.4, 1.5], [1.9, 3.3], [3.8, 5.0], [5.4, 6.1]], rot: 0.05 },
+      { rx: 30, ry: 36, segs: [[0.2, 1.2], [1.6, 2.8], [3.3, 4.5], [4.9, 5.9]], rot: -0.04 },
+      { rx: 36, ry: 42, segs: [[0.5, 1.4], [2.0, 3.1], [3.7, 4.7], [5.2, 6.0]], rot: 0.03 },
+      { rx: 42, ry: 47, segs: [[0.9, 2.1], [3.5, 4.9]], rot: 0.0 }
+    ];
+
+    function drawOpticalFingerprint(elapsed, dt) {
+      const ctx = fpCtx;
+      const w = els.fpCanvas.width;
+      const h = els.fpCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+
+      if (fpState.pressing && !fpState.unlocked) {
+        fpState.progress = Math.min(1, fpState.progress + dt / 0.44);
+        if (fpState.progress >= 1) {
+          fpState.unlocked = true;
+          fpState.flash = 1.0;
+          fpState.unlockWave = 0.001;
+          els.unlockToast.classList.add('show');
+          if (navigator.vibrate) navigator.vibrate([14, 24, 18]);
+          if (window.AndroidBridge && typeof window.AndroidBridge.requestUnlock === 'function') {
+            window.AndroidBridge.requestUnlock();
+          }
+          setTimeout(() => {
+            els.unlockToast.classList.remove('show');
+          }, 1150);
+        }
+      } else if (!fpState.unlocked) {
+        fpState.progress = Math.max(0, fpState.progress - dt * 2.6);
+      }
+
+      if (fpState.unlocked) {
+        fpState.unlockWave = Math.min(1, fpState.unlockWave + dt * 1.45);
+        fpState.flash = Math.max(0, fpState.flash - dt * 3.8);
+        if (fpState.unlockWave >= 1 && !fpState.pressing) {
+          fpState.unlocked = false;
+          fpState.unlockWave = 0;
+          fpState.progress = 0;
+        }
+      }
+
+      const targetShift = fpState.unlocked ? 10 : (fpState.pressing ? -7 : 0);
+      fpState.apertureShift += (targetShift - fpState.apertureShift) * Math.min(1, dt * 14);
+
+      const p = fpState.progress;
+      const uw = fpState.unlockWave;
+
+      if (p > 0.01 || fpState.flash > 0.01) {
+        const glowR = 54 + p * 18 + uw * 22;
+        const alpha = Math.max(p * 0.24, fpState.flash * 0.55) * (1 - uw * 0.85);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
+        grad.addColorStop(0, `rgba(235, 252, 255, ${alpha})`);
+        grad.addColorStop(0.45, `rgba(68, 242, 255, ${alpha * 0.55})`);
+        grad.addColorStop(1, 'rgba(5, 4, 3, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const idleWavePos = (elapsed * 0.55) % 1.4;
+      for (let i = 0; i < ridges.length; i++) {
+        const ring = ridges[i];
+        const ringFrac = i / (ridges.length - 1);
+        const dissolve = fpState.unlocked
+          ? Math.max(0, Math.min(1, (uw - ringFrac * 0.28) / 0.55))
+          : 0;
+        if (dissolve >= 1) continue;
+
+        const scale = 1 + dissolve * 0.26 - p * 0.035;
+        const rx = ring.rx * scale;
+        const ry = ring.ry * scale;
+        const waveHit = p > 0 ? Math.max(0, 1 - Math.abs(p * 1.15 - ringFrac) * 2.6) : 0;
+        const idleHit = p === 0 ? Math.max(0, 1 - Math.abs(idleWavePos - ringFrac) * 3.4) : 0;
+        const knit = p * 0.42;
+        const baseAlpha = (0.28 + idleHit * 0.28 + p * 0.42 + waveHit * 0.3 + fpState.flash * 0.4) * (1 - dissolve);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ring.rot);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 2.0 + waveHit * 0.9 + fpState.flash * 0.7;
+
+        if (waveHit > 0.15 || fpState.flash > 0.1) {
+          ctx.strokeStyle = `rgba(170, 246, 255, ${Math.min(1, baseAlpha)})`;
+          ctx.shadowColor = 'rgba(68, 242, 255, 0.75)';
+          ctx.shadowBlur = 8 * (waveHit + fpState.flash);
+        } else {
+          ctx.strokeStyle = `rgba(246, 244, 240, ${Math.min(0.95, baseAlpha)})`;
+          ctx.shadowBlur = 0;
+        }
+
+        for (let s = 0; s < ring.segs.length; s++) {
+          const [a0, a1] = ring.segs[s];
+          const mid = (a0 + a1) * 0.5;
+          const half = (a1 - a0) * 0.5 + knit;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, mid - half, mid + half);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (p > 0.02 && !fpState.unlocked) {
+        const tickCount = 36;
+        const rOuter = 66 + fpState.apertureShift * 0.45;
+        const litTicks = Math.floor(p * tickCount);
+        for (let t = 0; t < tickCount; t++) {
+          const ang = -Math.PI / 2 + (t / tickCount) * Math.PI * 2;
+          const isLit = t <= litTicks;
+          const inner = rOuter - (t % 9 === 0 ? 7 : 4);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner);
+          ctx.lineTo(cx + Math.cos(ang) * rOuter, cy + Math.sin(ang) * rOuter);
+          ctx.strokeStyle = isLit
+            ? 'rgba(130, 242, 255, 0.92)'
+            : 'rgba(246, 244, 240, 0.14)';
+          ctx.lineWidth = isLit ? 2.0 : 1.2;
+          ctx.stroke();
+        }
+      }
+
+      const bracketR = 68 + fpState.apertureShift;
+      const bracketAlpha = (0.36 + p * 0.58 + fpState.flash * 0.4) * (1 - uw * 0.9);
+      if (bracketAlpha > 0.02) {
+        ctx.strokeStyle = p > 0.15 || fpState.flash > 0.1
+          ? `rgba(140, 244, 255, ${Math.min(1, bracketAlpha)})`
+          : `rgba(246, 244, 240, ${Math.min(1, bracketAlpha)})`;
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        const cardinals = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+        for (let c = 0; c < 4; c++) {
+          const ang = cardinals[c];
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (bracketR - 8), cy + Math.sin(ang) * (bracketR - 8));
+          ctx.lineTo(cx + Math.cos(ang) * bracketR, cy + Math.sin(ang) * bracketR);
+          ctx.stroke();
+        }
+      }
+    }
+
+    els.fpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      fpState.pressing = true;
+      if (navigator.vibrate) navigator.vibrate(8);
+    });
+    const releaseFp = () => { fpState.pressing = false; };
+    els.fpBtn.addEventListener('pointerup', releaseFp);
+    els.fpBtn.addEventListener('pointerleave', releaseFp);
+    els.fpBtn.addEventListener('pointercancel', releaseFp);
+
+    function formatMins(total) {
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+    }
+
+    function formatShortMins(total) {
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m}m`;
+    }
+
+    function renderScreenTimeText() {
+      els.stTotal.textContent = formatMins(state.screenTimeMins);
+      if (state.apps.length > 0) {
+        els.stApps.textContent = state.apps
+          .map(a => `${a.name} ${formatShortMins(a.mins)}`)
+          .join(' · ');
+      } else {
+        els.stApps.textContent = 'ALLOW USAGE ACCESS IN SETTINGS';
+      }
+    }
+
+    // Android Kotlin Bridges
+    window.updateAndroidScreenTime = function(totalMins, appsArray) {
+      if (typeof totalMins === 'number' && totalMins >= 0) {
+        state.screenTimeMins = Math.round(totalMins);
+      }
+      if (Array.isArray(appsArray)) {
+        state.apps = appsArray.slice(0, 3);
+      }
+      renderScreenTimeText();
+    };
+
+    window.updateAndroidBattery = function() {};
+
+    const startTime = performance.now();
+    let lastFrame = startTime;
+    let firstPaint = true;
+
+    function tick(nowPerf) {
+      const dt = Math.min(0.05, (nowPerf - lastFrame) / 1000);
+      lastFrame = nowPerf;
+      const elapsed = ((nowPerf - startTime) / 1000) * state.shaderSpeed;
+      const now = new Date();
+
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      els.clockDate.textContent = `${months[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')}`;
+
+      let hr = now.getHours();
+      if (!state.use24h) hr = hr % 12 || 12;
+      const str = String(hr).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+      for (let i = 0; i < 4; i++) {
+        if (state.lastDigits[i] !== str[i]) {
+          state.lastDigits[i] = str[i];
+          rollSlot(els.slots[i], str[i], firstPaint ? i * 65 : 0);
+        }
+      }
+      firstPaint = false;
+
+      const usageRatio = Math.min(1, state.screenTimeMins / state.dailyBudgetMins);
+      clockShader.render(elapsed, state.glowIntensity, 0.35);
+      stShader.render(elapsed * 0.92 + 3.7, state.glowIntensity, usageRatio);
+      drawClockGauge(now);
+      drawScreenTimeGauge(usageRatio);
+      drawOpticalFingerprint(elapsed, dt);
+
+      requestAnimationFrame(tick);
+    }
+
+    renderScreenTimeText();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
